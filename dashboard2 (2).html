@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Operacional Integrado — Gestão & Fluxo</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (Leitor Universal CSV/XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --bg-surface: #F8FAFC;
+      --bg-dark: #0F172A;
+      --bg-card: #FFFFFF;
+      --border-color: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-muted: #475569;
+      --text-light: #94A3B8;
+      --indigo: #4F46E5;
+      --indigo-soft: #EEF2FF;
+      --violet: #7C3AED;
+      --violet-soft: #F5F3FF;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --sky: #0284C7;
+      --sky-soft: #F0F9FF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* HEADER */
+    .top-header {
+      background-color: var(--bg-dark);
+      color: #FFFFFF;
+      border-bottom: 1px solid #1E293B;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 14px; }
+    .brand-logo {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: rgba(79, 70, 229, 0.2);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #818CF8;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+    .pill-emerald {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 2px 10px; border-radius: 999px;
+      background: rgba(5, 150, 105, 0.22); color: #6EE7B7; border: 1px solid rgba(5, 150, 105, 0.4);
+    }
+    .pill-slate {
+      font-size: 11px; padding: 2px 10px; border-radius: 999px;
+      background: #1E293B; color: #CBD5E1;
+    }
+    .header-title { font-size: 19px; font-weight: 700; color: #FFFFFF; }
+
+    /* BUTTONS */
+    .actions-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      border: 1px solid transparent; transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn-dark { background: #1E293B; color: #E2E8F0; border-color: #334155; }
+    .btn-dark:hover { background: #334155; }
+    .btn-emerald { background: var(--emerald); color: #FFFFFF; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-outline { background: #FFFFFF; color: var(--text-muted); border-color: var(--border-color); }
+    .btn-outline:hover { background: #F1F5F9; }
+
+    /* MAIN CONTAINER */
+    .main-container {
+      max-width: 1600px; width: 100%; margin: 0 auto;
+      padding: 24px; display: flex; flex-direction: column; gap: 20px; flex: 1;
+    }
+
+    /* BENTO CARD */
+    .bento-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+
+    /* HERO BANNER */
+    .hero-banner {
+      background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%);
+      color: #FFFFFF; border: none;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .hero-banner.drop-active { outline: 3px dashed #818CF8; background: #1E1B4B; }
+    .hero-text { max-width: 820px; font-size: 13.5px; color: #CBD5E1; }
+    .hero-steps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+    .step-box {
+      padding: 8px 12px; border-radius: 8px;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid #334155; color: #E2E8F0;
+    }
+    .step-box-highlight {
+      padding: 8px 12px; border-radius: 8px;
+      background: rgba(5, 150, 105, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); color: #6EE7B7; font-weight: 600;
+    }
+
+    /* FILTERS */
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; align-items: end;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 5px; }
+    .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-light); }
+    .filter-input {
+      font-family: inherit; font-size: 13px; font-weight: 500; color: var(--text-primary);
+      background: #F8FAFC; border: 1px solid var(--border-color);
+      border-radius: 8px; padding: 8px 12px; width: 100%; outline: none;
+    }
+    .filter-input:focus { border-color: var(--indigo); background: #FFFFFF; }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card { border-top-width: 4px; }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-light); }
+    .kpi-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+    .kpi-value { font-size: 30px; font-weight: 700; line-height: 1.1; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    /* CHARTS GRID */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 5fr 4fr 3fr;
+      gap: 16px;
+    }
+    @media (max-width: 1150px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-header { margin-bottom: 12px; }
+    .chart-eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chart-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+    .chart-box { position: relative; height: 290px; width: 100%; }
+
+    /* TABLE */
+    .table-card { padding: 0; overflow: hidden; }
+    .table-header {
+      padding: 18px 20px; border-bottom: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .table-scroll { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #F8FAFC; position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--border-color); }
+    th { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); padding: 12px 16px; white-space: nowrap; }
+    td { font-size: 13px; padding: 12px 16px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+    tr:hover td { background: #F8FAFC; }
+
+    .status-pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .epic-badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      background: #F1F5F9; color: #334155; font-size: 12px; font-weight: 500;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF; border-radius: 16px; max-width: 760px; width: 100%;
+      overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .modal-head {
+      background: var(--bg-dark); color: #FFFFFF; padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-body { padding: 20px 24px; max-height: 75vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .code-block {
+      background: var(--bg-dark); color: #F8FAFC; padding: 12px; border-radius: 8px;
+      font-size: 12px; overflow-x: auto; margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-logo mono">BI</div>
+        <div>
+          <div class="badge-row">
+            <span class="pill-emerald">Compliance Secure • Zero Embedded Data</span>
+            <span id="dataSourceBadge" class="pill-slate mono">Aguardando Envio de Base (CSV/XLSX)</span>
+          </div>
+          <h1 class="header-title">Painel Operacional Analítico</h1>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-dark" onclick="toggleJqlModal()">⚡ Instruções de Exportação</button>
+        <label for="fileInput" class="btn btn-emerald">
+          📂 Enviar Base de Dados (.CSV / .XLSX)
+          <input id="fileInput" type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleFileUpload(event)" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main-container">
+
+    <!-- HERO BANNER -->
+    <section id="dropZone" class="bento-card hero-banner">
+      <div>
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#A5B4FC; margin-bottom:4px;">
+          ● Modo Compliance Ativo • Nenhum dado interno no código fonte
+        </div>
+        <p class="hero-text">
+          Este painel é um ambiente seguro hospedado em domínio público. Para visualizar os gráficos e métricas analíticas, envie ou arraste o arquivo de exportação da sua ferramenta de gestão (.csv ou .xlsx) abaixo.
+        </p>
+      </div>
+      <div class="hero-steps mono">
+        <span class="step-box">1. Exportar Base</span>
+        <span>→</span>
+        <span class="step-box">2. Formato CSV/XLSX</span>
+        <span>→</span>
+        <span class="step-box-highlight">3. Arraste o arquivo aqui</span>
+      </div>
+    </section>
+
+    <!-- FILTERS -->
+    <section class="bento-card">
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label class="filter-label">Filtro Principal (Épico / Categoria)</label>
+          <select id="filterEpic" class="filter-input" onchange="applyFilters()">
+            <option value="ALL">Carregue um arquivo primeiro</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Status do Fluxo</label>
+          <select id="filterStatus" class="filter-input" onchange="applyFilters()">
+            <option value="ALL">Carregue um arquivo primeiro</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Categoria</label>
+          <select id="filterCategory" class="filter-input" onchange="applyFilters()">
+            <option value="ALL">Carregue um arquivo primeiro</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Responsável</label>
+          <select id="filterAssignee" class="filter-input" onchange="applyFilters()">
+            <option value="ALL">Carregue um arquivo primeiro</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Busca Rápida</label>
+          <input id="filterSearch" type="text" class="filter-input" oninput="applyFilters()" placeholder="Filtrar dados..." />
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="btn btn-outline" onclick="resetFilters()">Limpar Filtros</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIS -->
+    <section class="kpi-grid">
+      <div class="bento-card kpi-card" style="border-top-color: var(--indigo);">
+        <div class="kpi-top">
+          <span class="kpi-label">Total de Registros</span>
+          <span class="kpi-tag mono" style="background:var(--indigo-soft); color:var(--indigo);">Base Ativa</span>
+        </div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-sub" id="kpiSub1">Nenhum dado importado</div>
+      </div>
+
+      <div class="bento-card kpi-card" style="border-top-color: var(--sky);">
+        <div class="kpi-top">
+          <span class="kpi-label">Fila / Backlog</span>
+          <span class="kpi-tag" style="background:var(--sky-soft); color:var(--sky);">Para Fazer</span>
+        </div>
+        <div class="kpi-value" id="kpiToDo">0</div>
+        <div class="kpi-sub">Itens pendentes de início</div>
+      </div>
+
+      <div class="bento-card kpi-card" style="border-top-color: var(--violet);">
+        <div class="kpi-top">
+          <span class="kpi-label">Em Andamento</span>
+          <span class="kpi-tag" style="background:var(--violet-soft); color:var(--violet);">Execução</span>
+        </div>
+        <div class="kpi-value" id="kpiInProgress" style="color:var(--violet);">0</div>
+        <div class="kpi-sub">Itens em progresso ativo</div>
+      </div>
+
+      <div class="bento-card kpi-card" style="border-top-color: var(--emerald);">
+        <div class="kpi-top">
+          <span class="kpi-label">Validação / Revisão</span>
+          <span class="kpi-tag" style="background:var(--emerald-soft); color:var(--emerald);">Aprovação</span>
+        </div>
+        <div class="kpi-value" id="kpiValidation" style="color:var(--emerald);">0</div>
+        <div class="kpi-sub">Aguardando homologação</div>
+      </div>
+
+      <div class="bento-card kpi-card" style="border-top-color: #64748B;">
+        <div class="kpi-top">
+          <span class="kpi-label">Concluídos / Outros</span>
+          <span class="kpi-tag" style="background:#F1F5F9; color:#475569;">Finalizados</span>
+        </div>
+        <div class="kpi-value" id="kpiStandby" style="color:#475569;">0</div>
+        <div class="kpi-sub">Itens concluídos ou arquivados</div>
+      </div>
+    </section>
+
+    <!-- CHARTS -->
+    <section class="charts-grid">
+      <div class="bento-card">
+        <div class="chart-header">
+          <div class="chart-eyebrow" style="color:var(--indigo);">Métrica de Status</div>
+          <div class="chart-title">Distribuição por Etapa do Fluxo</div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartStatusColumns"></canvas>
+        </div>
+      </div>
+
+      <div class="bento-card">
+        <div class="chart-header">
+          <div class="chart-eyebrow" style="color:var(--violet);">Agrupamento Analítico</div>
+          <div class="chart-title">Concentração por Categoria / Épico</div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartEpics"></canvas>
+        </div>
+      </div>
+
+      <div class="bento-card">
+        <div class="chart-header">
+          <div class="chart-eyebrow" style="color:var(--emerald);">Distribuição Operacional</div>
+          <div class="chart-title">Carga por Responsável</div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartWorkload"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABLE -->
+    <section class="bento-card table-card">
+      <div class="table-header">
+        <div>
+          <div class="chart-eyebrow" style="color:var(--indigo);">Listagem Analítica</div>
+          <div class="chart-title" id="tableTitle">Nenhum arquivo carregado no momento</div>
+        </div>
+        <span id="tableCountLabel" class="pill-slate mono" style="background:#F1F5F9; color:#334155;">Exibindo 0 registros</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Chave / ID</th>
+              <th>Resumo / Descrição</th>
+              <th>Épico / Categoria</th>
+              <th>Status Atual</th>
+              <th>Categoria de Status</th>
+              <th>Responsável</th>
+              <th>Data / Prazo</th>
+            </tr>
+          </thead>
+          <tbody id="ticketTableBody">
+            <tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-light);">Arraste um arquivo CSV ou Excel para iniciar a análise analítica.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL INSTRUÇÕES -->
+  <div id="jqlModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div style="font-size:11px; text-transform:uppercase; color:#A5B4FC; font-weight:700;">Ambiente Seguro • Compliance Mode</div>
+          <div style="font-size:17px; font-weight:700;">Instruções de Exportação de Dados</div>
+        </div>
+        <button class="btn btn-dark" onclick="toggleJqlModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--indigo-soft); border:1px solid #C7D2FE; padding:12px 16px; border-radius:10px; font-size:13px;">
+          <strong>Política de Privacidade & Segurança:</strong><br/>
+          Este painel não armazena nenhuma informação em servidores externos. Todos os cálculos, filtros e gráficos rodam inteiramente no navegador do seu dispositivo de forma privada após o upload do arquivo.
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:700; color:var(--indigo); margin-bottom:4px;">Como exportar o relatório do seu gestor de projetos:</div>
+          <p style="font-size:13px; color:var(--text-muted);">Acesse sua ferramenta de tarefas, gere um filtro com os itens ativos ou utilize um comando JQL de exportação padrão, clique em <strong>Exportar como CSV ou Excel (.xlsx)</strong> e arraste o arquivo gerado diretamente para a área indicada no topo deste painel.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    let activeDataset = [];
+    let chartStatusInstance = null;
+    let chartEpicsInstance = null;
+    let chartWorkloadInstance = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupDragAndDrop();
+    });
+
+    function populateFilters(items) {
+      fillSelect('filterEpic', 'Todos os Agrupamentos', [...new Set(items.map(i => i.epic))].sort());
+      fillSelect('filterStatus', 'Todos os Status', [...new Set(items.map(i => i.status))].sort());
+      fillSelect('filterCategory', 'Todas as Categorias', [...new Set(items.map(i => i.category))].sort());
+      fillSelect('filterAssignee', 'Todos os Responsáveis', [...new Set(items.map(i => i.assignee))].sort());
+    }
+
+    function fillSelect(id, defaultLabel, list) {
+      const sel = document.getElementById(id);
+      sel.innerHTML = `<option value="ALL">${defaultLabel}</option>`;
+      list.forEach(val => {
+        if (val) {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val;
+          sel.appendChild(opt);
+        }
+      });
+    }
+
+    function resetFilters() {
+      document.getElementById('filterEpic').value = 'ALL';
+      document.getElementById('filterStatus').value = 'ALL';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('filterAssignee').value = 'ALL';
+      document.getElementById('filterSearch').value = '';
+      applyFilters();
+    }
+
+    function applyFilters() {
+      if (!activeDataset.length) return;
+
+      const eVal = document.getElementById('filterEpic').value;
+      const sVal = document.getElementById('filterStatus').value;
+      const cVal = document.getElementById('filterCategory').value;
+      const aVal = document.getElementById('filterAssignee').value;
+      const qVal = document.getElementById('filterSearch').value.toLowerCase().trim();
+
+      const filtered = activeDataset.filter(item => {
+        const matchE = (eVal === 'ALL' || item.epic === eVal);
+        const matchS = (sVal === 'ALL' || item.status === sVal);
+        const matchC = (cVal === 'ALL' || item.category === cVal);
+        const matchA = (aVal === 'ALL' || item.assignee === aVal);
+        const matchQ = !qVal ||
+          item.key.toLowerCase().includes(qVal) ||
+          item.summary.toLowerCase().includes(qVal) ||
+          item.epic.toLowerCase().includes(qVal) ||
+          item.status.toLowerCase().includes(qVal);
+        return matchE && matchS && matchC && matchA && matchQ;
+      });
+
+      updateKPIs(filtered);
+      updateCharts(filtered);
+      updateTable(filtered);
+    }
+
+    function updateKPIs(items) {
+      const total = items.length;
+      const toDo = items.filter(i => {
+        const s = i.status.toUpperCase();
+        return s.includes('BACKLOG') || s.includes('TODO') || s.includes('FAZER') || s.includes('ÉPICOS') || s.includes('PARA');
+      }).length;
+      const inProg = items.filter(i => {
+        const s = i.status.toUpperCase();
+        return s.includes('ANDAMENTO') || s.includes('PROGRESS') || s.includes('EXECUÇÃO') || s.includes('POSTAR') || s.includes('GRÁFICA');
+      }).length;
+      const validation = items.filter(i => {
+        const s = i.status.toUpperCase();
+        return s.includes('VALIDA') || s.includes('AJUSTE') || s.includes('REVIS') || s.includes('REVIEW');
+      }).length;
+      const standby = items.filter(i => {
+        const s = i.status.toUpperCase();
+        return s.includes('CONCLU') || s.includes('DONE') || s.includes('STAND') || s.includes('CANCEL');
+      }).length;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiSub1').textContent = `Total de registros carregados`;
+      document.getElementById('kpiToDo').textContent = toDo;
+      document.getElementById('kpiInProgress').textContent = inProg;
+      document.getElementById('kpiValidation').textContent = validation;
+      document.getElementById('kpiStandby').textContent = standby;
+    }
+
+    function updateCharts(items) {
+      if (typeof Chart === 'undefined') return;
+
+      const statusCounts = {};
+      items.forEach(i => { statusCounts[i.status] = (statusCounts[i.status] || 0) + 1; });
+      const sLabels = Object.keys(statusCounts);
+      const sData = Object.values(statusCounts);
+
+      if (chartStatusInstance) chartStatusInstance.destroy();
+      chartStatusInstance = new Chart(document.getElementById('chartStatusColumns'), {
+        type: 'bar',
+        data: {
+          labels: sLabels,
+          datasets: [{
+            label: 'Itens',
+            data: sData,
+            backgroundColor: '#4F46E5',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      const epicCounts = {};
+      items.forEach(i => { epicCounts[i.epic] = (epicCounts[i.epic] || 0) + 1; });
+      const sortedEpics = Object.entries(epicCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+      if (chartEpicsInstance) chartEpicsInstance.destroy();
+      chartEpicsInstance = new Chart(document.getElementById('chartEpics'), {
+        type: 'bar',
+        data: {
+          labels: sortedEpics.map(e => e[0].length > 26 ? e[0].slice(0, 26) + '…' : e[0]),
+          datasets: [{
+            label: 'Itens',
+            data: sortedEpics.map(e => e[1]),
+            backgroundColor: '#7C3AED',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      const assigneeCounts = {};
+      items.forEach(i => { assigneeCounts[i.assignee || 'Não atribuído'] = (assigneeCounts[i.assignee || 'Não atribuído'] || 0) + 1; });
+
+      if (chartWorkloadInstance) chartWorkloadInstance.destroy();
+      chartWorkloadInstance = new Chart(document.getElementById('chartWorkload'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(assigneeCounts),
+          datasets: [{
+            data: Object.values(assigneeCounts),
+            backgroundColor: ['#4F46E5', '#059669', '#7C3AED', '#0284C7', '#F59E0B', '#64748B'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    function updateTable(items) {
+      const tbody = document.getElementById('ticketTableBody');
+      document.getElementById('tableCountLabel').textContent = `Exibindo ${items.length} registros`;
+      tbody.innerHTML = '';
+
+      items.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="mono" style="font-weight:600; color:var(--indigo); white-space:nowrap;">${item.key}</td>
+          <td style="font-weight:500; max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${item.summary}">${item.summary}</td>
+          <td><span class="epic-badge">${item.epic}</span></td>
+          <td><span class="status-pill" style="background:var(--indigo-soft); color:var(--indigo);">${item.status}</span></td>
+          <td style="font-size:12px; color:var(--text-muted);">${item.category}</td>
+          <td style="font-weight:500;">${item.assignee}</td>
+          <td class="mono" style="font-size:12px; color:var(--text-muted);">${item.dueDate || '—'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (file) processUploadedFile(file);
+    }
+
+    function processUploadedFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+        if (!jsonRows.length) {
+          alert("O arquivo selecionado está vazio.");
+          return;
+        }
+
+        activeDataset = jsonRows.map((row, idx) => {
+          const getVal = (candidates, fallback) => {
+            for (const k of Object.keys(row)) {
+              const cleanK = k.toLowerCase().trim();
+              if (candidates.some(c => cleanK === c || cleanK.includes(c))) {
+                return String(row[k]).trim() || fallback;
+              }
+            }
+            return fallback;
+          };
+
+          const key = getVal(['chave', 'issue key', 'key', 'id'], `ID-${100 + idx}`);
+          const summary = getVal(['resumo', 'summary', 'título', 'titulo', 'descrição'], 'Item sem descrição');
+          const status = getVal(['status', 'situação', 'situa'], 'Pendente');
+          const category = getVal(['categoria de status', 'status category', 'categoria'], 'Geral');
+          const epic = getVal(['item pai', 'parent', 'épico', 'epic link', 'epic name', 'marca'], 'Geral');
+          const assignee = getVal(['responsável', 'assignee', 'atribuído'], 'Não atribuído');
+          const dueDate = getVal(['data limite', 'due date', 'prazo', 'vencimento'], '—');
+
+          return { key, summary, epic, status, category, assignee, dueDate };
+        });
+
+        document.getElementById('dataSourceBadge').textContent = `Base Ativa: ${file.name} (${activeDataset.length} registros)`;
+        document.getElementById('tableTitle').textContent = `Registros Importados: ${file.name}`;
+        populateFilters(activeDataset);
+        resetFilters();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function setupDragAndDrop() {
+      const dz = document.getElementById('dropZone');
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('drop-active'); });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('drop-active'); });
+      });
+      dz.addEventListener('drop', e => {
+        const file = e.dataTransfer.files[0];
+        if (file) processUploadedFile(file);
+      });
+    }
+
+    function toggleJqlModal() {
+      document.getElementById('jqlModal').classList.toggle('open');
+    }
+  </script>
+</body>
+</html>
